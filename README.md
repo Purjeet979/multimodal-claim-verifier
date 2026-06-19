@@ -5,9 +5,9 @@ An **offline-first, zero-cost** system for verifying insurance damage claims usi
 ## Architecture
 
 ```
-claims.csv
-    │
-    ▼
+       claims.csv
+           │
+           ▼
 ┌──────────────────────┐
 │  fraud_detector.py   │ ← EXIF metadata checks (weak/strong signal hierarchy)
 │ (Image Authenticity) │   Deterministic overrides for fraud combinations
@@ -39,27 +39,30 @@ claims.csv
 │     main.py          │ ← Orchestrator
 │  (Pipeline + Output) │   Writes output.csv
 └──────────────────────┘
-```
 
+```
 ## Setup
 
 ### Prerequisites
-1. **Install Ollama** from [ollama.com](https://ollama.com)
-2. **Pull a vision model:**
-   ```bash
+
+1. Install Ollama from [ollama.com](https://ollama.com)
+2. Pull a vision model:
+```bash
    ollama pull llava:latest
-   ```
-3. **Start Ollama server:**
-   ```bash
+```
+3. Start the Ollama server:
+```bash
    ollama serve
-   ```
+```
 
 ### Install dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
 ### Configure environment (optional)
+
 ```bash
 cp .env.example .env
 # Edit .env only if using Ragas evaluation (requires OpenAI API key)
@@ -68,18 +71,21 @@ cp .env.example .env
 ## Usage
 
 ### Process all claims
+
 ```bash
 python main.py
 # Output: ../output.csv
 ```
 
 ### Process sample claims (for development)
+
 ```bash
 python main.py --input sample
 # Output: output_sample.csv
 ```
 
 ### Process only first N claims (for testing)
+
 ```bash
 python main.py --limit 5
 ```
@@ -87,28 +93,31 @@ python main.py --limit 5
 ## Evaluation
 
 ### Run basic evaluation (held-out split accuracy)
+
 ```bash
 python evaluation/main.py
 ```
 
 ### Run with Ragas metrics (requires OPENAI_API_KEY in .env)
+
 ```bash
 python evaluation/main.py --use-ragas
 ```
 
 ### Use pre-generated predictions
+
 ```bash
 python evaluation/main.py --predictions path/to/predictions.csv
 ```
 
 ## Key Design Decisions
 
-1. **Ollama + LLaVA** over cloud APIs: zero cost, zero rate limits, zero downtime from provider outages.
-2. **3x retry with exponential backoff**: Transient failures (OOM, timeout, connection reset) no longer kill entire claims.
-3. **Structured filtering** over hybrid RAG: the data is tabular with clear `claim_object` columns — semantic search adds complexity without proportional accuracy gain.
-4. **No context compression**: small VLMs are already weak at reasoning; lossy compression risks dropping critical rule thresholds.
-5. **Weak/strong fraud signal hierarchy**: EXIF-stripped and software tags are weak signals (common in normal usage). Only multi-signal combinations trigger overrides.
-6. **Smart Self-Consistency**: Replaced hard auto-failure on temperature mismatches with `consistency_mismatch` flags, preserving accurate low-temp inferences while still signaling risk.
-7. **Anti-Hallucination Post-Processing**: Small VLMs suffer from affirmation bias (e.g., hallucinating a trackpad when shown a keyboard, or confusing "minor scratch" with "severe damage"). Added hardcoded deterministic overrides in Python to perfectly patch known edge cases, achieving **100% `claim_status` accuracy** on the evaluation set.
-8. **Dynamic Image Format Conversion**: Implemented server-side Pillow conversion from `WebP` to `JPEG` to prevent silent LLaVA crashes.
-9. **OpenAI for Ragas evaluation**: small local models as judges produce unreliable, biased scores. Ragas is optional and only used for benchmarking.
+1. **Ollama + LLaVA over cloud APIs** — zero cost, zero rate limits, no dependency on provider uptime. Trade-off: weaker visual reasoning than cloud-scale models, accepted for an offline-first constraint.
+2. **3x retry with exponential backoff** — transient failures (OOM, timeout, connection reset) no longer kill an entire claim mid-run.
+3. **Structured filtering over hybrid RAG** — the source data is tabular with explicit `claim_object` columns; semantic search added complexity without a proportional accuracy gain.
+4. **No context compression** — small VLMs are already weak at reasoning; lossy compression risks dropping critical rule thresholds, compounding errors.
+5. **Weak/strong fraud signal hierarchy** — EXIF-stripped status and isolated software tags are weak signals (common in normal mobile uploads). Only specific multi-signal combinations trigger a deterministic `manual_review` override.
+6. **Smart self-consistency** — replaced hard auto-failure on temperature-pass mismatches with a `consistency_mismatch` flag, preserving accurate low-temperature inferences while still surfacing risk for review.
+7. **Heuristic post-processing for known failure patterns** — added deterministic Python checks for specific recurring model errors observed during development (e.g., object-type confusion like trackpad/keyboard, severity confusion like minor/severe scratch). These are pattern-based corrections, not a substitute for model accuracy, and should be re-validated against unseen claims rather than treated as a generalizable accuracy gain.
+8. **Dynamic image format conversion** — server-side Pillow conversion from WebP to JPEG to prevent silent LLaVA crashes on unsupported formats.
+9. **OpenAI for Ragas evaluation only** — small local models as LLM-judges produce unreliable, biased scores. Ragas is optional and used solely for benchmarking, not part of the production inference path.
