@@ -1,0 +1,58 @@
+{
+  "accuracy": {
+    "claim_status": {
+      "accuracy": 0.375,
+      "correct": 3,
+      "total": 8
+    },
+    "issue_type": {
+      "accuracy": 0.375,
+      "correct": 3,
+      "total": 8
+    },
+    "object_part": {
+      "accuracy": 0.25,
+      "correct": 2,
+      "total": 8
+    },
+    "severity": {
+      "accuracy": 0.125,
+      "correct": 1,
+      "total": 8
+    },
+    "evidence_standard_met": {
+      "accuracy": 0.5,
+      "correct": 4,
+      "total": 8
+    },
+    "valid_image": {
+      "accuracy": 0.5,
+      "correct": 4,
+      "total": 8
+    },
+    "overall_average": {
+      "accuracy": 0.3541666666666667
+    }
+  },
+  "risk_flags": {
+    "avg_precision": 0.375,
+    "avg_recall": 0.29166666666666663,
+    "avg_f1": 0.3125,
+    "count": 8
+  },
+  "confusion_matrix": {
+    "claim_status": {
+      "contradicted": {
+        "not_enough_information": 1,
+        "supported": 2
+      },
+      "supported": {
+        "not_enough_information": 2,
+        "supported": 2
+      },
+      "not_enough_information": {
+        "not_enough_information": 1
+      }
+    }
+  }
+}
